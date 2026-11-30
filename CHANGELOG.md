@@ -5,14 +5,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Fixed
-- Version detection from the GitHub API no longer assumes pretty-printed JSON:
-  the tag is extracted with `grep -oE '"tag_name"...'` (works for minified
-  responses too) and validated as `X.Y[.Z]` before use. Without this, a minified
-  response made `cut -d'"' -f4` return the release `url`
-  (`https://api.github.com/.../releases/453424010`) instead of the tag, and the
-  COPR aarch64 SRPM build (11387153) died in `wget` with exit code 8.
-  Applied to `.copr/Makefile`, the CI workflow and the README instructions.
+### Added
+- (none yet)
+
+## [2.5.3-1] — 2026-11-30
+
+### Changed
+- Packaging verified against upstream **OrcaSlicer 2.5.3** (released
+  2026-11-28): all six patches apply cleanly to the 2.5.3 sources and no
+  spec/workflow change is required — CI and COPR resolve the version from
+  `releases/latest` and build it as `2.5.3-1`.
+- Upstream diff 2.5.2 → 2.5.3 touches `deps/` only in the bundled `python3`
+  (a Windows-specific winapi-audit patch); the bundled CPython is not used
+  here — the package runs on the system Python 3.12 — and no new third-party
+  library or `find_package()` requirement appears anywhere else.
+- No new `BuildRequires`: all 65 requirements resolve against Fedora 45 at the
+  required versions (CGAL 6.2.1, Eigen 5.0.1, Boost 1.90, OpenCV 4.13,
+  OCCT 7.9.3, Assimp 6.0.5, LibDataChannel 0.23.1, FFmpeg 9.0, uv, Python
+  3.12.16, …), so nothing had to be installed for the check.
+
+**Bundled set — verified, cannot be reduced further:**
+
+- **wxWidgets 3.3** is required by upstream `find_package(wxWidgets 3.3)`;
+  Fedora 45 ships only wxGTK **3.2.11** → stays bundled.
+- **TBB** must be static (`SLIC3R_STATIC=1`); Fedora's `tbb-devel` 2023.1.0 is
+  shared-only (no static archives, no `tbb-static` package) → stays bundled
+  (2021.5).
+- **libnoise**, **SolveSpace/SLVS**, **wxInspector** are not packaged in Fedora
+  at all → stay bundled.
+- **OpenVDB**: upstream pins the `tamasmeszaros` 8.2 fork (plus its clang19
+  patch). Fedora has `openvdb-devel` 13.1.0 — a different major version — so
+  switching would need an API-compatibility validation build; left bundled
+  together with **OpenEXR 2.5.5**, which exists only for that fork (Fedora
+  ships 3.4.13).
 
 ## [2.5.2-1] — 2026-11-24
 
@@ -35,6 +60,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   is required by `boost-devel`.
 - The embedded-Python skeleton symlink uses `%{_libdir}` instead of a hardcoded
   `/usr/lib64` (same value on Fedora's 64-bit arches, but architecture-explicit).
+
+### Fixed
+- Version detection from the GitHub API no longer assumes pretty-printed JSON:
+  the tag is extracted with `grep -oE '"tag_name"...'` (works for minified
+  responses too) and validated as `X.Y[.Z]` before use. Without this, a minified
+  response made `cut -d'"' -f4` return the release `url`
+  (`https://api.github.com/.../releases/453424010`) instead of the tag, and the
+  COPR aarch64 SRPM build (11387153) died in `wget` with exit code 8.
+  Applied to `.copr/Makefile`, the CI workflow and the README instructions.
 
 ## [2.5.1-7] — 2026-11-15
 

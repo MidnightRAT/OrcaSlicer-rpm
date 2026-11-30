@@ -25,7 +25,8 @@ Where possible the package uses **system libraries** from Fedora 45 `-devel` pac
 
 Only libraries with no compatible version in the distribution (or requiring custom patches) are **bundled** via `deps/`:
 
-- wxWidgets 3.3.2 (Fedora has wxGTK 3.2), TBB 2021.5 (static),
+- wxWidgets 3.3.2 (Fedora 45 has only wxGTK 3.2.11), TBB 2021.5 (static,
+  Fedora ships shared-only `tbb-devel`),
   OpenVDB (custom `tamasmeszaros` fork) + OpenEXR 2.5.5 for it,
   libnoise, SolveSpace/SLVS, wxInspector
 
@@ -51,7 +52,7 @@ The system-detection logic lives in six patches:
   `opencv_world` target/lib (the bundled one did), so `src/libslic3r/CMakeLists.txt`
   links `${OpenCV_LIBRARIES}` (core/imgproc/imgcodecs); `OpenCASCADE_DIR` is
   only pinned when the bundled OCCT config is present in the deps prefix.
-  The OCCT hunk is version-agnostic and applies to OrcaSlicer 2.5.0–2.5.2.
+  The OCCT hunk is version-agnostic and applies to OrcaSlicer 2.5.0–2.5.3.
 - `patches/0005-src-python-ffmpeg-install-guards.patch` — `INSTALL_RPATH` gets
   `$ORIGIN`, and the POST_BUILD libpython copy / FFmpeg `.so` `install()`s are
   guarded so they only run when the bundled Python/FFmpeg actually exists.

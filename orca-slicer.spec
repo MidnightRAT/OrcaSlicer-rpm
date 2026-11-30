@@ -384,6 +384,19 @@ ln -sfn /usr/bin/python3.12 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.1
 
 # ────────────────────────────────────────────────────────────────────────────
 %changelog
+* Mon Nov 30 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
+- Перевірено пакування під OrcaSlicer 2.5.3: усі шість патчів застосовуються
+  чисто, spec/workflow міняти не треба (версія береться з releases/latest => 2.5.3-1)
+- deps/ у 2.5.3 змінено лише для bundled python3 (Windows-патч) — він не
+  використовується, пакет працює на системному Python 3.12; нових third-party
+  залежностей і find_package() немає
+- Нових BuildRequires не потрібно: усі 65 вимог задовольняє Fedora 45
+  (CGAL 6.2.1, Eigen 5.0.1, Boost 1.90, OpenCV 4.13, OCCT 7.9.3, Assimp 6.0.5,
+  LibDataChannel 0.23.1, FFmpeg 9.0, uv, Python 3.12.16, ...)
+- Бандл не зменшується: wxWidgets 3.3 (Fedora має лише wxGTK 3.2.11),
+  статичний TBB (tbb-devel 2023.1.0 лише shared, tbb-static немає),
+  libnoise/SLVS/wxInspector у Fedora не пакуються, OpenVDB — пін-форк 8.2
+  (system openvdb-devel 13.1.0 — інша major-версія) + OpenEXR 2.5.5 під нього
 * Tue Nov 24 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
 - Пакування оновлено під OrcaSlicer 2.5.2 (усі шість патчів застосовуються
   чисто); нумерацію збірки скинуто: 2.5.1-7 -> 2.5.2-1
