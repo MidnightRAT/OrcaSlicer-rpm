@@ -143,7 +143,7 @@ wget -q "https://github.com/OrcaSlicer/OrcaSlicer/archive/refs/tags/v${VERSION}.
   -O ~/rpmbuild/SOURCES/OrcaSlicer-${VERSION}.tar.gz
 cp README.md ~/rpmbuild/SOURCES/
 cp patches/0*.patch ~/rpmbuild/SOURCES/
-sed -e "s/@VERSION@/${VERSION}/g" -e "s/@RELEASE@/1/g" \
+sed -e "s/@VERSION@/${VERSION}/g" -e "s/@RELEASE@/2/g" \
   orca-slicer.spec > ~/rpmbuild/SPECS/orca-slicer.spec
 
 # All BuildRequires come from the spec itself (single source of truth)
@@ -201,7 +201,7 @@ Automatically builds for Fedora 45 (**x86_64 and aarch64**) from the latest main
 OrcaSlicer-rpm/
 ├── .copr/Makefile              # COPR SRPM build script
 ├── .github/workflows/          # GitHub Actions workflow
-├── orca-slicer.spec            # RPM spec file (template: @VERSION@ / @RELEASE@ = 1)
+├── orca-slicer.spec            # RPM spec file (template: @VERSION@ / @RELEASE@ = 2)
 ├── patches/
 │   ├── 0001-deps-system-libraries.patch
 │   ├── 0002-bundled-deps-guard-depends.patch

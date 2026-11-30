@@ -403,7 +403,8 @@ ln -sfn /usr/bin/python3.15 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.1
 %changelog
 * Mon Nov 30 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
 - Пакування оновлено під OrcaSlicer 2.5.3: усі сім патчів застосовуються
-  чисто, spec/workflow міняти не треба (версія береться з releases/latest => 2.5.3-1)
+  чисто, spec/workflow міняти не треба (версія береться з releases/latest => 2.5.3-2);
+  номер збірки піднято 1 -> 2 до першої публікації (збірки 2.5.3-1 не було)
 - Системний Python 3.15: пакет збирається і працює на python3/python3-devel
   3.15.2-1.fc45 (версія за замовчуванням у Fedora 45) замість python3.12;
   bundled CPython у 2.5.3 змінено лише Windows-патчем — він не використовується

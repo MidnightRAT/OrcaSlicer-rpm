@@ -8,13 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - (none yet)
 
-## [2.5.3-1] — 2026-11-30
+## [2.5.3-2] — 2026-11-30
+
+> The build number was bumped from `-1` to `-2` before anything was published:
+> the `-1` build was never produced — release `2.5.3-2` is the first 2.5.3
+> package. Everything below applies to it.
 
 ### Changed
 - Packaging verified against upstream **OrcaSlicer 2.5.3** (released
   2026-11-28): all seven patches apply cleanly to the 2.5.3 sources and no
   spec/workflow change is required — CI and COPR resolve the version from
-  `releases/latest` and build it as `2.5.3-1`.
+  `releases/latest` and build it as `2.5.3-2`.
 - Upstream diff 2.5.2 → 2.5.3 touches `deps/` only in the bundled `python3`
   (a Windows-specific winapi-audit patch); the bundled CPython is not used
   here — the package runs on the system Python — and no new third-party
