@@ -13,24 +13,25 @@
 #     libnoise             (RPM немає),
 #     SolveSpace / SLVS    (RPM немає),
 #     wxInspector          (RPM немає).
-#   Решта, включно з Python 3.12, FFmpeg, Assimp, LibDataChannel, OCCT,
+#   Решта, включно з Python 3.15 (python3 — версія за замовчуванням у
+#   Fedora 45), FFmpeg, Assimp, LibDataChannel, OCCT,
 #   Blosc, Boost, CGAL, OpenCV, береться з системи.
 #
 # Patches:
 #   0001 — deps/CMakeLists.txt: виявлення системних бібліотек (не-FLATPAK):
 #         PNG, JPEG, OpenSSL, CURL, Eigen3, CGAL (>= 6.2), cereal, NLopt,
 #         Draco, Qhull, GLFW, OpenCV, Assimp, OpenCASCADE, LibDataChannel,
-#         Blosc, Boost (статичний), FFmpeg (pkg-config), Python3 3.12,
+#         Blosc, Boost (статичний), FFmpeg (pkg-config), Python3 3.15,
 #         GMP, MPFR. Якщо пакета немає — повернення до bundled-збірки
 #         (fail-safe). Ворота CGAL: системний CGAL < 6.2 відкидається
 #         (OrcaSlicer 2.5 вимагає find_package(CGAL 6.2)).
 #   0002 — deps/{CGAL,Eigen,OpenVDB,MPFR}/*.cmake: DEPENDS тепер посилається
 #         лише на ті dep_*-цілі, які реально існують (побудовані), а не на
 #         ті, що замінені системними пакетами.
-#   0003 — CMakeLists.txt: системний Python 3.12 (версійний діапазон
-#         3.12...3.13, бо "3.12" означає ">= 3.12" і вибрав би python3.15),
-#         Python3_ROOT_DIR лише якщо bundled-розкладка реально існує,
-#         Boost_NO_SYSTEM_PATHS=FALSE (системний boost-devel/boost-static).
+#   0003 — CMakeLists.txt: системний Python 3.15 (версійний діапазон
+#         3.15...3.16, бо "3.15" означає ">= 3.15" і вибрав би майбутній
+#         python3.16), Python3_ROOT_DIR лише якщо bundled-розкладка реально
+#         існує, Boost_NO_SYSTEM_PATHS=FALSE (системний boost-devel/boost-static).
 #   0004 — src/libslic3r/CMakeLists.txt: opencv_world -> ${OpenCV_LIBRARIES}
 #         (системний OpenCV не має target opencv_world), OpenCASCADE_DIR
 #         лише якщо bundled OCCT є в префіксі deps.
@@ -42,6 +43,11 @@
 #         basic_resolver_iterator -> basic_resolver_results::begin().
 #         ORCA_BUILD_PYTHON_STUBGEN_MODULE=OFF (static boost_log не лінкується
 #         в shared module).
+#   0007 — CMakeLists.txt + PythonInterpreter.cpp: ім'я stdlib/виконуваного
+#         файла (pythonX.Y) виводиться з версії знайденого find_package(Python3)
+#         (макрос ORCA_PYTHON_VERSION_SHORT) замість хардкоду "python3.12" —
+#         пакет працює на системному python3 (3.15) і не потребує правки
+#         джерел при наступному оновленні версії Python у дистрибутиві.
 #
 # Паралелізм: за замовчуванням 2 (GitHub Actions/COPR, 7 ГБ RAM).
 # Локально: rpmbuild -ba --define "orca_jobs 12"
@@ -59,7 +65,7 @@ Source1:        README.md
 Patch1:         0001-deps-system-libraries.patch
 # Патч 2: deps/{CGAL,Eigen,OpenVDB,MPFR} — умовні DEPENDS
 Patch2:         0002-bundled-deps-guard-depends.patch
-# Патч 3: основний CMakeLists — системний Python 3.12 і системний Boost
+# Патч 3: основний CMakeLists — системний Python 3.15 і системний Boost
 Patch3:         0003-main-python-boost-system.patch
 # Патч 4: src/libslic3r — системний OpenCV і OCCT
 Patch4:         0004-main-opencv-occt-system.patch
@@ -70,6 +76,8 @@ Patch5:         0005-src-python-ffmpeg-install-guards.patch
 #   GC_MakeSegment2d.hxx -> GCE2d_MakeSegment (OCCT < 8),
 #   basic_resolver_iterator -> basic_resolver_results::begin()
 Patch6:         0006-occt-7.9-boost-asio-compat.patch
+# Патч 7: pythonX.Y stdlib/executable із версії find_package(Python3) (3.15)
+Patch7:         0007-python-version-from-cmake.patch
 
 # Тестування та debug-пакунок не збираємо; бінарник не стрипуємо
 %global debug_package %{nil}
@@ -108,9 +116,9 @@ BuildRequires:  pkgconf
 BuildRequires:  wget
 
 # ── Системні devel-пакети (з них беруться бібліотеки) ──────────────────────
-# Python 3.12 — embedded-інтерпретатор GUI (патч 0003), bundled CPython не збирається
-BuildRequires:  python3.12
-BuildRequires:  python3.12-devel >= 3.12
+# Python 3.15 (python3/python3-devel — версія за замовчуванням у Fedora 45) —
+# embedded-інтерпретатор GUI (патчі 0003/0007), bundled CPython не збирається
+BuildRequires:  python3-devel >= 3.15
 # Eigen3 5.0.1 = точне співпадіння з вимогою main (find_package Eigen3 5.0.1)
 BuildRequires:  eigen3-devel >= 5.0.1
 # Boost статичний: SLIC3R_STATIC=1 (патч 0003 прибирає Boost_NO_SYSTEM_PATHS)
@@ -212,8 +220,15 @@ Requires:       opencv >= 4.6
 Requires:       glfw
 Requires:       draco
 # Embedded Python: скелет /opt/OrcaSlicer/lib/python вказує на системну
-# інсталяцію 3.12 (/usr/lib64/python3.12 + /usr/bin/python3.12)
-Requires:       python3.12
+# інсталяцію 3.15 (/usr/lib64/python3.15 + /usr/bin/python3.15)
+Requires:       python3
+# Системні python-модулі для шипованого скрипта
+# resources/calib/temperature_tower/gen_belt_temp_tower.py (замість бандлінгу:
+# у RPM немає жодного site-packages — усе з dnf)
+Requires:       python3-numpy
+Requires:       python3-trimesh
+Requires:       python3-matplotlib
+Requires:       python3-shapely
 # Встановлення Python-пакетів у GUI виконується через uv
 Requires:       uv
 
@@ -232,7 +247,7 @@ OrcaSlicer — відкритий FDM-слайсер на базі Bambu Studio/
 Бібліотеки беруться переважно із системних -devel пакетів Fedora 45
 (OpenSSL, libcurl, libpng, libjpeg-turbo, freetype, expat, zlib-ng, Eigen3,
 cereal, GMP, MPFR, NLopt, Draco, Qhull, GLFW, OpenCV, Assimp, LibDataChannel,
-OCCT, Blosc, Boost, CGAL 6.2, FFmpeg, Python 3.12, uv). Бундлюються лише
+OCCT, Blosc, Boost, CGAL 6.2, FFmpeg, Python 3.15, uv). Бундлюються лише
 ті, для яких у дистрибутиві немає сумісного пакета (wxWidgets 3.3, TBB,
 кастомний OpenVDB разом з OpenEXR 2.5.5, libnoise, SolveSpace, wxInspector).
 
@@ -247,6 +262,7 @@ OCCT, Blosc, Boost, CGAL 6.2, FFmpeg, Python 3.12, uv). Бундлюються �
 %patch -P4 -p1
 %patch -P5 -p1
 %patch -P6 -p1
+%patch -P7 -p1
 
 # ────────────────────────────────────────────────────────────────────────────
 %build
@@ -263,7 +279,7 @@ export CMAKE_POLICY_VERSION_MINIMUM=3.5
 #            libnoise, SolveSpace (SLVS), wxInspector.
 # Системні:  OpenSSL, libcurl, expat, zlib-ng, libpng, libjpeg-turbo, freetype,
 #            Eigen3, cereal, GMP, MPFR, NLopt, Draco, Qhull, GLFW, OpenCV,
-#            Assimp, OCCT, LibDataChannel, Blosc, Boost, FFmpeg, Python 3.12.
+#            Assimp, OCCT, LibDataChannel, Blosc, Boost, FFmpeg, Python 3.15.
 
 mkdir -p deps/build
 cmake -S deps -B deps/build \
@@ -351,13 +367,14 @@ rmdir --ignore-fail-on-non-empty %{buildroot}/opt/OrcaSlicer/resources/tools 2>/
 
 # ── Скелет системного Python для embedded-інтерпретатора ────────────────────
 # PythonInterpreter шукає python home як <resources>/../lib/python і вимагає
-# наявності lib/python3.12/encodings та bin/python3.12. Системна інсталяція
-# Python 3.12 лежить в %{_libdir}/python3.12 (/usr/lib64 на x86_64 та aarch64)
-# і /usr/bin/python3.12 — зв'язуємо її, не ввозячи копії в пакет.
+# наявності lib/pythonX.Y/encodings та bin/pythonX.Y, де X.Y тепер виводиться
+# із версії знайденого Python3 (патч 0007). Системна інсталяція Python 3.15
+# лежить в %{_libdir}/python3.15 (/usr/lib64 на x86_64 та aarch64)
+# і /usr/bin/python3.15 — зв'язуємо її, не ввозячи копії в пакет.
 install -d %{buildroot}/opt/OrcaSlicer/lib/python/lib
 install -d %{buildroot}/opt/OrcaSlicer/lib/python/bin
-ln -sfn %{_libdir}/python3.12 %{buildroot}/opt/OrcaSlicer/lib/python/lib/python3.12
-ln -sfn /usr/bin/python3.12 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.12
+ln -sfn %{_libdir}/python3.15 %{buildroot}/opt/OrcaSlicer/lib/python/lib/python3.15
+ln -sfn /usr/bin/python3.15 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.15
 
 # ────────────────────────────────────────────────────────────────────────────
 %post
@@ -385,14 +402,24 @@ ln -sfn /usr/bin/python3.12 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.1
 # ────────────────────────────────────────────────────────────────────────────
 %changelog
 * Mon Nov 30 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
-- Перевірено пакування під OrcaSlicer 2.5.3: усі шість патчів застосовуються
+- Пакування оновлено під OrcaSlicer 2.5.3: усі сім патчів застосовуються
   чисто, spec/workflow міняти не треба (версія береться з releases/latest => 2.5.3-1)
-- deps/ у 2.5.3 змінено лише для bundled python3 (Windows-патч) — він не
-  використовується, пакет працює на системному Python 3.12; нових third-party
-  залежностей і find_package() немає
-- Нових BuildRequires не потрібно: усі 65 вимог задовольняє Fedora 45
+- Системний Python 3.15: пакет збирається і працює на python3/python3-devel
+  3.15.2-1.fc45 (версія за замовчуванням у Fedora 45) замість python3.12;
+  bundled CPython у 2.5.3 змінено лише Windows-патчем — він не використовується
+- Новий патч 0007: ім'я stdlib/виконуваного файла (pythonX.Y) у
+  PythonInterpreter.cpp виводиться з версії find_package(Python3) через макрос
+  ORCA_PYTHON_VERSION_SHORT — хардкод "python3.12" прибрано, майбутнє
+  оновлення Python у дистрибутиві не вимагатиме правки джерел
+- Скелет /opt/OrcaSlicer/lib/python тепер вказує на /usr/lib64/python3.15
+  та /usr/bin/python3.15
+- Системні python-модулі замість бандлінгу: Requires: python3-numpy,
+  python3-trimesh, python3-matplotlib, python3-shapely (для шипованого
+  resources/calib/temperature_tower/gen_belt_temp_tower.py); у RPM досі немає
+  жодного свого site-packages
+- Нових інших BuildRequires не потрібно: усі вимоги задовольняє Fedora 45
   (CGAL 6.2.1, Eigen 5.0.1, Boost 1.90, OpenCV 4.13, OCCT 7.9.3, Assimp 6.0.5,
-  LibDataChannel 0.23.1, FFmpeg 9.0, uv, Python 3.12.16, ...)
+  LibDataChannel 0.23.1, FFmpeg 9.0, uv, Python 3.15.2, ...)
 - Бандл не зменшується: wxWidgets 3.3 (Fedora має лише wxGTK 3.2.11),
   статичний TBB (tbb-devel 2023.1.0 лише shared, tbb-static немає),
   libnoise/SLVS/wxInspector у Fedora не пакуються, OpenVDB — пін-форк 8.2

@@ -13,7 +13,7 @@ RPM packaging for [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) — ope
 
 Where possible the package uses **system libraries** from Fedora 45 `-devel` packages:
 
-- Python 3.12 (embedded interpreter), FFmpeg 9.0, Assimp 6.0.5, LibDataChannel 0.23,
+- Python 3.15 (embedded interpreter; Fedora 45's default `python3`), FFmpeg 9.0, Assimp 6.0.5, LibDataChannel 0.23,
   OCCT 7.9.3, Blosc, Boost 1.90 (static), CGAL 6.2.1, OpenCV 4.13, uv
 - OpenSSL, libcurl, libpng, libjpeg-turbo, freetype, expat, zlib-ng (system ZLIB)
 - Eigen3 5.0.1, cereal (header-only), GMP, MPFR, NLopt, Draco, Qhull, GLFW
@@ -30,7 +30,7 @@ Only libraries with no compatible version in the distribution (or requiring cust
   OpenVDB (custom `tamasmeszaros` fork) + OpenEXR 2.5.5 for it,
   libnoise, SolveSpace/SLVS, wxInspector
 
-The system-detection logic lives in six patches:
+The system-detection logic lives in seven patches:
 
 - `patches/0001-deps-system-libraries.patch` — `deps/CMakeLists.txt` probes the
   system for the libraries above on non-Flatpak Linux builds and skips the
@@ -44,8 +44,8 @@ The system-detection logic lives in six patches:
   actually exist; the rest (Boost/Eigen/GMP/MPFR/Blosc) come from the system
   and their targets are skipped.
 - `patches/0003-main-python-boost-system.patch` — the main build uses the
-  distribution's Python 3.12 (version range `3.12...3.13`, since a bare `3.12`
-  means "≥ 3.12" and would pick python3.15) and system Boost
+  distribution's Python 3.15 (version range `3.15...3.16`, since a bare `3.15`
+  means "≥ 3.15" and would pick a future 3.16) and system Boost
   (`Boost_NO_SYSTEM_PATHS FALSE`); `Python3_ROOT_DIR` is only pinned when the
   bundled CPython layout really exists.
 - `patches/0004-main-opencv-occt-system.patch` — Fedora's OpenCV has no
@@ -62,6 +62,11 @@ The system-detection logic lives in six patches:
   `basic_resolver_iterator` → `basic_resolver_results::begin()`.
   Also disables `ORCA_BUILD_PYTHON_STUBGEN_MODULE` (static boost_log can't be
   linked into a shared module).
+- `patches/0007-python-version-from-cmake.patch` — the `pythonX.Y` stdlib /
+  executable names in `PythonInterpreter.cpp` are derived from the version of
+  the interpreter found by `find_package(Python3)` (the
+  `ORCA_PYTHON_VERSION_SHORT` compile definition) instead of a hardcoded
+  `python3.12`, so the skeleton symlinks always match the linked Python.
 
 > **Build generator gotcha:** the main build must use **single-config Ninja**
 > (`-G Ninja` + `-DCMAKE_BUILD_TYPE=Release`), **not** upstream's
@@ -81,18 +86,29 @@ The system-detection logic lives in six patches:
 
 ### Embedded Python
 
-The GUI embeds CPython 3.12. The bundled CPython build is skipped in favour of
-Fedora's `python3.12` / `python3.12-devel`, and `%install` creates a skeleton
+The GUI embeds CPython 3.15. The bundled CPython build is skipped in favour of
+Fedora's `python3` / `python3-devel` (3.15.2, the distro default), and
+`%install` creates a skeleton
 that satisfies the `python home` lookup in `PythonInterpreter.cpp` without
 copying any interpreter files into the package:
 
 ```
-/opt/OrcaSlicer/lib/python/lib/python3.12 -> /usr/lib64/python3.12
-/opt/OrcaSlicer/lib/python/bin/python3.12 -> /usr/bin/python3.12
+/opt/OrcaSlicer/lib/python/lib/python3.15 -> /usr/lib64/python3.15
+/opt/OrcaSlicer/lib/python/bin/python3.15 -> /usr/bin/python3.15
 ```
+
+The `python3.15` names come from patch 0007 (`ORCA_PYTHON_VERSION_SHORT`), so
+they follow whatever interpreter `find_package(Python3)` picks.
 
 Python packages installed from the GUI go through the system `uv`
 (`/usr/bin/uv`, baked in via `-DORCA_BUNDLED_UV_EXECUTABLE`).
+
+No Python modules are bundled: the package owns no `site-packages` of its own.
+The third-party modules used by the shipped helper script
+`resources/calib/temperature_tower/gen_belt_temp_tower.py` come from the
+distribution and are pulled in as `Requires`: `python3-numpy`,
+`python3-trimesh`, `python3-matplotlib`, `python3-shapely`
+(`sudo dnf install` is enough — nothing is vendored).
 
 ## Installation
 
@@ -192,7 +208,8 @@ OrcaSlicer-rpm/
 │   ├── 0003-main-python-boost-system.patch
 │   ├── 0004-main-opencv-occt-system.patch
 │   ├── 0005-src-python-ffmpeg-install-guards.patch
-│   └── 0006-occt-7.9-boost-asio-compat.patch
+│   ├── 0006-occt-7.9-boost-asio-compat.patch
+│   └── 0007-python-version-from-cmake.patch
 └── README.md
 ```
 

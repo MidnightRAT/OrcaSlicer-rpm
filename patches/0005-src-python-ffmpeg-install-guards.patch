@@ -26,7 +26,7 @@ index c8d882f2..762a7e13 100644
 -        COMMENT "Copying Python runtime into the build tree"
 -        VERBATIM)
 +    # The bundled CPython runtime is only staged when the deps build produced
-+    # one; the RPM build uses the system python3.12 and has no libpython here.
++    # one; the RPM build uses the system python3 (3.15) and has no libpython here.
 +    if (EXISTS "${CMAKE_PREFIX_PATH}/libpython")
 +        add_custom_command(TARGET OrcaSlicer POST_BUILD
 +            COMMAND ${CMAKE_COMMAND} -E rm -rf "${BIN_DIR}/python"

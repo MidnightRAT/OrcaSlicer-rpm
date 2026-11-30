@@ -132,11 +132,11 @@ index 2b4055f7..d0ef471f 100644
 +        pkg_check_modules(SYSTEM_FFMPEG QUIET libavformat libavcodec libswscale libavutil)
 +    endif ()
 +
-+    # Python: the main build needs an embedded 3.12 interpreter.  Fedora ships
-+    # python3.12/python3.12-devel, so the (slow, PGO-enabled) bundled CPython
-+    # build is unnecessary.  The version range is required: a bare "3.12" means
-+    # ">= 3.12" and would happily match Fedora's newer default python3.
-+    find_package(Python3 3.12...3.13 QUIET COMPONENTS Interpreter Development.Embed)
++    # Python: the main build needs an embedded 3.15 interpreter.  Fedora ships
++    # python3/python3-devel (3.15.x, the distro default), so the slow PGO-
++    # enabled bundled CPython - and the modules it bundles - is unnecessary.
++    # The range pins the probe to 3.15.x instead of a future 3.16 default.
++    find_package(Python3 3.15...3.16 QUIET COMPONENTS Interpreter Development.Embed)
 +
 +    # GMP / MPFR ship no find module in this project - probe headers + libs
 +    find_path(GMP_INCLUDE_DIR NAMES gmp.h)
@@ -301,7 +301,7 @@ index 2b4055f7..d0ef471f 100644
 +
 +set(PYTHON3_PKG dep_python3)
 +if (Python3_FOUND)
-+    # System python3.12: no bundled interpreter to build.
++    # System python3 (3.15): no bundled interpreter to build.
 +    set(PYTHON3_PKG "")
 +else ()
 +    include(python3/python3.cmake)

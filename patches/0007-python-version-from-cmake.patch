@@ -1,0 +1,43 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a05d2421..9cfa9830 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1056,6 +1056,17 @@ else ()
+     )
+ endif ()
+ 
++# PythonInterpreter.cpp resolves the interpreter's stdlib layout
++# (lib/pythonX.Y/encodings) and executable name (bin/pythonX.Y).  Derive the
++# pythonX.Y part from the interpreter that was actually found, so a system
++# Python (Fedora's default python3, currently 3.15) needs no hardcoded value
++# and a future distro default keeps working without touching the sources.
++string(REGEX REPLACE "^([0-9]+\\.[0-9]+).*" "\\1" _orca_python_version_short
++       "${Python3_VERSION}")
++add_compile_definitions(
++    ORCA_PYTHON_VERSION_SHORT="${_orca_python_version_short}"
++)
++
+ # Provide a minimal pybind11::embed target sourced from deps_src/pybind11 headers.
+ set(PYBIND11_SOURCE_DIR "${CMAKE_SOURCE_DIR}/deps_src/pybind11")
+ if(NOT EXISTS "${PYBIND11_SOURCE_DIR}/include/pybind11/pybind11.h")
+diff --git a/src/slic3r/plugin/PythonInterpreter.cpp b/src/slic3r/plugin/PythonInterpreter.cpp
+index dbec595a..bb70f11d 100644
+--- a/src/slic3r/plugin/PythonInterpreter.cpp
++++ b/src/slic3r/plugin/PythonInterpreter.cpp
+@@ -177,8 +177,14 @@ std::string format_python_error(PyObject* ptype, PyObject* pvalue, PyObject* ptr
+ constexpr const char* PYTHON_DLL       = "python312.dll";
+ constexpr const char* PYTHON_DEBUG_DLL = "python312_d.dll";
+ #else
+-constexpr const char* PYTHON_STDLIB_DIR = "python3.12";
+-constexpr const char* PYTHON_EXECUTABLE = "python3.12";
++// ORCA_PYTHON_VERSION_SHORT ("3.15" on Fedora 45) is injected by the top-level
++// CMakeLists from the version of the interpreter found by find_package(Python3),
++// so the stdlib/executable names always match the linked Python.
++#ifndef ORCA_PYTHON_VERSION_SHORT
++#define ORCA_PYTHON_VERSION_SHORT "3.15"
++#endif
++constexpr const char* PYTHON_STDLIB_DIR = "python" ORCA_PYTHON_VERSION_SHORT;
++constexpr const char* PYTHON_EXECUTABLE = "python" ORCA_PYTHON_VERSION_SHORT;
+ #endif
+ 
+ std::string executable_name(const char* base)

@@ -20,7 +20,7 @@ index 6a3405b0..3bb48e11 100644
  string(REGEX REPLACE "^([0-9]+\\.[0-9]+)\\..*$" "\\1" _bundled_python_version_short "${_bundled_python_version}")
  set(_bundled_python_root "${CMAKE_PREFIX_PATH}/libpython")
 -set(Python3_ROOT_DIR "${_bundled_python_root}" CACHE PATH "Root directory for bundled Python" FORCE)
-+# The RPM build consumes the distribution's python3.12 instead of the bundled
++# The RPM build consumes the distribution's default python3 instead of the bundled
 +# CPython, in which case the deps superbuild leaves ${CMAKE_PREFIX_PATH}/libpython
 +# out of the tree. Only pin Python3_ROOT_DIR when the bundled runtime really is
 +# there: a dangling hint would hide the system interpreter from FindPython3.
@@ -38,7 +38,7 @@ index 6a3405b0..3bb48e11 100644
 -if(WIN32)
 +if (NOT _orca_have_bundled_python)
 +    # System interpreter (RPM build): nothing to pin here, FindPython3 resolves
-+    # the distribution's python3.12 on its own.
++    # the distribution's default python3 (3.15.x) on its own.
 +elseif(WIN32)
      set(_bundled_python_executable "${_bundled_python_root}/python.exe")
      set(_bundled_python_library "${_bundled_python_root}/libs/python${_bundled_python_abi}.lib")
@@ -55,12 +55,12 @@ index 6a3405b0..3bb48e11 100644
 +        COMPONENTS Interpreter Development.Embed
 +    )
 +else ()
-+    # The bundled CPython build is skipped - take the distribution's 3.12
-+    # (Fedora python3.12 / python3.12-devel).  A version range is mandatory:
-+    # a bare "3.12" means ">= 3.12" and would select Fedora's newer default
-+    # python3, while PythonInterpreter.cpp hardcodes the python3.12 stdlib
-+    # layout.  CMake < 3.19 has no version ranges (Fedora ships >= 3.19).
-+    find_package(Python3 3.12...3.13 REQUIRED
++    # The bundled CPython build is skipped - take the distribution's default
++    # python3 (Fedora python3 / python3-devel, 3.15.x).  A version range is
++    # mandatory: a bare "3.15" means ">= 3.15" and would pick a future 3.16.
++    # The pythonX.Y stdlib layout name is derived from this very result by
++    # ORCA_PYTHON_VERSION_SHORT (patch 0007).  CMake < 3.19 has no ranges.
++    find_package(Python3 3.15...3.16 REQUIRED
 +        COMPONENTS Interpreter Development.Embed
 +    )
 +endif ()

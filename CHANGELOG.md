@@ -12,17 +12,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Packaging verified against upstream **OrcaSlicer 2.5.3** (released
-  2026-11-28): all six patches apply cleanly to the 2.5.3 sources and no
+  2026-11-28): all seven patches apply cleanly to the 2.5.3 sources and no
   spec/workflow change is required — CI and COPR resolve the version from
   `releases/latest` and build it as `2.5.3-1`.
 - Upstream diff 2.5.2 → 2.5.3 touches `deps/` only in the bundled `python3`
   (a Windows-specific winapi-audit patch); the bundled CPython is not used
-  here — the package runs on the system Python 3.12 — and no new third-party
+  here — the package runs on the system Python — and no new third-party
   library or `find_package()` requirement appears anywhere else.
-- No new `BuildRequires`: all 65 requirements resolve against Fedora 45 at the
-  required versions (CGAL 6.2.1, Eigen 5.0.1, Boost 1.90, OpenCV 4.13,
+- **System Python 3.15:** the embedded interpreter now uses Fedora 45's
+  default `python3` / `python3-devel` **3.15.2-1.fc45** instead of `python3.12`
+  (BuildRequires `python3.12{,--devel}` → `python3-devel >= 3.15`). New patch
+  `0007-python-version-from-cmake.patch` derives the `pythonX.Y` stdlib /
+  executable names from the `find_package(Python3)` result
+  (`ORCA_PYTHON_VERSION_SHORT`), removing the hardcoded `python3.12` in
+  `PythonInterpreter.cpp`; the `%install` skeleton symlinks now point at
+  `/usr/lib64/python3.15` and `/usr/bin/python3.15`.
+- **System Python modules instead of bundling:** new `Requires: python3-numpy,
+  python3-trimesh, python3-matplotlib, python3-shapely` for the shipped
+  `resources/calib/temperature_tower/gen_belt_temp_tower.py`. The package still
+  owns no `site-packages` of its own — everything comes from `dnf`.
+- No other new `BuildRequires`: all requirements resolve against Fedora 45 at
+  the required versions (CGAL 6.2.1, Eigen 5.0.1, Boost 1.90, OpenCV 4.13,
   OCCT 7.9.3, Assimp 6.0.5, LibDataChannel 0.23.1, FFmpeg 9.0, uv, Python
-  3.12.16, …), so nothing had to be installed for the check.
+  3.15.2, …), so nothing had to be installed for the check.
 
 **Bundled set — verified, cannot be reduced further:**
 
