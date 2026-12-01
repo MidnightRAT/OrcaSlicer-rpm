@@ -110,23 +110,46 @@ distribution and are pulled in as `Requires`: `python3-numpy`,
 `python3-trimesh`, `python3-matplotlib`, `python3-shapely`
 (`sudo dnf install` is enough — nothing is vendored).
 
+> **Why an install can drag in `texlive` (~1 GB).** `python3-matplotlib` ships
+> `Recommends: texlive-dvipng`, and `dnf` installs weak dependencies **by
+> default**. Fedora's TeX tree is split into ~400 `texlive-*` packages wired
+> together with cyclic requirements (`dblatex` ↔ `texlive-collection-*` ↔
+> `latexmk` ↔ `texlive-shtthesis`), so a single Recommend cascades into the
+> whole tree — measured at **416 packages / 1.07 GB**. Nothing here needs TeX:
+> matplotlib's TeX path (`usetex=True`) is only for LaTeX-typeset labels, while
+> the shipped scripts render text through `matplotlib.textpath.TextPath`
+> (freetype/mathtext). The conditional `Requires: (texlive-dvipng if
+> texlive-base)` means matplotlib is happy without TeX as long as `texlive-base`
+> is absent. Verified with a clean-root resolve: `python3-matplotlib` →
+> **295 pkgs / 497 MiB** with weak deps vs **123 pkgs / 357 MiB** without.
+> The package itself declares no weak dependencies, so disabling them changes
+> nothing else — see the install command below.
+
 ## Installation
 
 ### From COPR (Fedora, Recommended)
 
 ```bash
 sudo dnf copr enable chirikrat/OrcaSlicer-rpm
-sudo dnf install orca-slicer
+sudo dnf install orca-slicer --setopt=install_weak_deps=0
 ```
+
+The `--setopt=install_weak_deps=0` is optional but recommended: it skips the
+`texlive` cascade explained above (≈1 GB) while keeping `python3-matplotlib`
+fully functional. Without it the install still works — it just also installs
+the whole TeX tree. Omit the flag if you do want weak dependencies.
 
 ### From GitHub Release
 
 Download the latest `orca-slicer-*.x86_64.rpm` (or `*.aarch64.rpm`) from [Releases](https://github.com/MidnightRAT/OrcaSlicer-rpm/releases) and install:
 
 ```bash
-sudo dnf install orca-slicer-*.x86_64.rpm    # x86_64
-sudo dnf install orca-slicer-*.aarch64.rpm   # aarch64
+sudo dnf install orca-slicer-*.x86_64.rpm --setopt=install_weak_deps=0    # x86_64
+sudo dnf install orca-slicer-*.aarch64.rpm --setopt=install_weak_deps=0   # aarch64
 ```
+
+(The `--setopt=install_weak_deps=0` is optional — it skips the `texlive`
+cascade described above; see *From COPR*.)
 
 ### Build from Source
 

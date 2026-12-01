@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Documentation
+- **Why installing `orca-slicer` pulls in `texlive` (~1 GB)** — explained in
+  the README. `Requires: python3-matplotlib` carries matplotlib's weak
+  `Recommends: texlive-dvipng`, and `dnf` installs weak dependencies by
+  default; Fedora's TeX tree (~400 `texlive-*` packages, cyclically linked)
+  then follows in one go — measured locally at 416 packages / 1.07 GB
+  (removing `texlive-dvipng` frees 552 pkgs / 1 GiB). TeX is **not** needed:
+  matplotlib uses it only for `usetex=True`, while the shipped scripts render
+  text via `matplotlib.textpath.TextPath`, and the conditional
+  `Requires: (texlive-dvipng if texlive-base)` stays unsatisfied as long as
+  `texlive-base` is absent. Recommended install:
+  `sudo dnf install orca-slicer --setopt=install_weak_deps=0`
+  (matplotlib alone: 295 pkgs / 497 MiB with weak deps vs 123 pkgs / 357 MiB
+  without; `orca-slicer` itself declares no weak dependencies). The spec is
+  left as-is by choice — keep the hard `Requires` so the shipped script works
+  out of the box.
+
 ### Added
 - (none yet)
 
