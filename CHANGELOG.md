@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   without; `orca-slicer` itself declares no weak dependencies). The spec is
   left as-is by choice — keep the hard `Requires` so the shipped script works
   out of the box.
+- The COPR install section now spells out the `--setopt=install_weak_deps=0`
+  option (what it does, that it also applies to `dnf update`, that the package
+  has no weak deps of its own) and gives the cleanup command for an install
+  that already pulled TeX: `sudo dnf remove texlive-dvipng` — verified to free
+  **552 packages / 1 GiB** (416 of them `texlive-*`) while keeping
+  `orca-slicer` and `python3-matplotlib` installed.
 
 ### Added
 - (none yet)

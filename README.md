@@ -131,13 +131,39 @@ distribution and are pulled in as `Requires`: `python3-numpy`,
 
 ```bash
 sudo dnf copr enable chirikrat/OrcaSlicer-rpm
+
+# Recommended: --setopt=install_weak_deps=0 skips weak dependencies, so dnf
+# does NOT pull the ~1 GB texlive tree (see the note above)
 sudo dnf install orca-slicer --setopt=install_weak_deps=0
 ```
 
-The `--setopt=install_weak_deps=0` is optional but recommended: it skips the
-`texlive` cascade explained above (≈1 GB) while keeping `python3-matplotlib`
-fully functional. Without it the install still works — it just also installs
-the whole TeX tree. Omit the flag if you do want weak dependencies.
+**About `--setopt=install_weak_deps=0`:**
+
+- without it, `dnf` installs every `Recommends:` of every dependency, which here
+  means `python3-matplotlib`'s `Recommends: texlive-dvipng` → the whole TeX tree
+  (~400 packages, ≈1 GB);
+- `orca-slicer` itself declares **no** weak dependencies, so the option changes
+  nothing else — you only lose the unwanted `texlive` cascade;
+- `python3-matplotlib` stays fully functional without TeX (the shipped scripts
+  never call LaTeX);
+- the option also applies to upgrades: `sudo dnf update --setopt=install_weak_deps=0`;
+- you may omit it if you do want weak dependencies — the install works either way.
+
+**Already installed and got `texlive` anyway?** Remove the entry point and the
+rest of the TeX tree becomes orphaned and is dropped in the same transaction:
+
+```bash
+sudo dnf remove texlive-dvipng
+```
+
+Measured result: **552 packages / 1 GiB freed** (416 of them `texlive-*`).
+`orca-slicer` and `python3-matplotlib` are **not** removed — matplotlib only
+hard-requires `texlive-dvipng` *while* `texlive-base` is installed
+(`Requires: (texlive-dvipng if texlive-base)`), and that condition disappears
+with the TeX tree.
+
+(`python3-matplotlib` itself cannot be removed while `orca-slicer` is
+installed — the package hard-requires it.)
 
 ### From GitHub Release
 
