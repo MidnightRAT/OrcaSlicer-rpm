@@ -48,6 +48,13 @@
 #         (макрос ORCA_PYTHON_VERSION_SHORT) замість хардкоду "python3.12" —
 #         пакет працює на системному python3 (3.15) і не потребує правки
 #         джерел при наступному оновленні версії Python у дистрибутиві.
+#   0008 — PythonInterpreter.cpp: системний префікс Python (/usr) як home
+#         embedded-інтерпретатора замість скелета в /opt: valid_python_home
+#         приймає і lib/, і lib64/, find_bundled_python_home() на Linux
+#         першим перевіряє /usr, python_lib обирає lib64, якщо існує.
+#         CPython сам знаходить /usr/lib64/python3.15 за своїм platlibdir;
+#         без патча він шукав lib64/python3.15 під скелетним home у /opt
+#         ("Could not find the standard library directory!").
 #
 # Паралелізм: за замовчуванням 2 (GitHub Actions/COPR, 7 ГБ RAM).
 # Локально: rpmbuild -ba --define "orca_jobs 12"
@@ -78,6 +85,9 @@ Patch5:         0005-src-python-ffmpeg-install-guards.patch
 Patch6:         0006-occt-7.9-boost-asio-compat.patch
 # Патч 7: pythonX.Y stdlib/executable із версії find_package(Python3) (3.15)
 Patch7:         0007-python-version-from-cmake.patch
+# Патч 8: системний Python (/usr) як home embedded-інтерпретатора;
+#   valid_python_home приймає lib/ і lib64/, /usr перевіряється першим
+Patch8:         0008-system-python-home.patch
 
 # Тестування та debug-пакунок не збираємо; бінарник не стрипуємо
 %global debug_package %{nil}
@@ -219,8 +229,8 @@ Requires:       NLopt
 Requires:       opencv >= 4.6
 Requires:       glfw
 Requires:       draco
-# Embedded Python: скелет /opt/OrcaSlicer/lib/python вказує на системну
-# інсталяцію 3.15 (/usr/lib64/python3.15 + /usr/bin/python3.15)
+# Embedded Python: патч 0008 задає home=/usr (системний префікс), CPython
+# сам знаходить системну інсталяцію 3.15 (/usr/lib64/python3.15)
 Requires:       python3
 # Системні python-модулі для шипованого скрипта
 # resources/calib/temperature_tower/gen_belt_temp_tower.py (замість бандлінгу:
@@ -263,6 +273,7 @@ OCCT, Blosc, Boost, CGAL 6.2, FFmpeg, Python 3.15, uv). Бундлюються �
 %patch -P5 -p1
 %patch -P6 -p1
 %patch -P7 -p1
+%patch -P8 -p1
 
 # ────────────────────────────────────────────────────────────────────────────
 %build
@@ -365,16 +376,12 @@ rm -rf %{buildroot}/opt/OrcaSlicer/lib
 rm -rf %{buildroot}/opt/OrcaSlicer/resources/tools/uv
 rmdir --ignore-fail-on-non-empty %{buildroot}/opt/OrcaSlicer/resources/tools 2>/dev/null || :
 
-# ── Скелет системного Python для embedded-інтерпретатора ────────────────────
-# PythonInterpreter шукає python home як <resources>/../lib/python і вимагає
-# наявності lib/pythonX.Y/encodings та bin/pythonX.Y, де X.Y тепер виводиться
-# із версії знайденого Python3 (патч 0007). Системна інсталяція Python 3.15
-# лежить в %{_libdir}/python3.15 (/usr/lib64 на x86_64 та aarch64)
-# і /usr/bin/python3.15 — зв'язуємо її, не ввозячи копії в пакет.
-install -d %{buildroot}/opt/OrcaSlicer/lib/python/lib
-install -d %{buildroot}/opt/OrcaSlicer/lib/python/bin
-ln -sfn %{_libdir}/python3.15 %{buildroot}/opt/OrcaSlicer/lib/python/lib/python3.15
-ln -sfn /usr/bin/python3.15 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.15
+# ── Системний Python для embedded-інтерпретатора (без скелета в /opt) ───────
+# Патч 0008: PythonInterpreter на Linux першим перевіряє системний префікс
+# /usr як python home (valid_python_home приймає lib/ і lib64/), тож
+# PyConfig.home = /usr і CPython сам знаходить /usr/lib64/python3.15
+# (в %{_libdir} на x86_64 та aarch64) та /usr/bin/python3.15. Жодних
+# сімлінків-скелетів під /opt/OrcaSlicer/lib/python пакет не створює.
 
 # ────────────────────────────────────────────────────────────────────────────
 %post
@@ -391,7 +398,6 @@ ln -sfn /usr/bin/python3.15 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.1
 %dir /opt/OrcaSlicer
 /opt/OrcaSlicer/bin/
 /opt/OrcaSlicer/resources/
-/opt/OrcaSlicer/lib/
 %{_bindir}/orca-slicer
 %{_datadir}/applications/orca-slicer.desktop
 %{_datadir}/icons/hicolor/32x32/apps/OrcaSlicer.png
@@ -401,6 +407,16 @@ ln -sfn /usr/bin/python3.15 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.1
 
 # ────────────────────────────────────────────────────────────────────────────
 %changelog
+* Sun Dec 20 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
+- Виправлено embedded Python: "Could not find the standard library
+  directory!" (CPython із home=/opt/OrcaSlicer/lib/python шукав
+  lib64/python3.15 за своїм platlibdir, а скелет створював лише lib/...)
+- Новий патч 0008: системний префікс /usr як home інтерпретатора
+  (valid_python_home приймає lib/ і lib64/, /usr перевіряється першим,
+  python_lib обирає lib64) — CPython сам знаходить /usr/lib64/python3.15
+- Скелет під /opt/OrcaSlicer/lib/python (сімлінки lib/, bin/) прибрано:
+  у пакеті більше немає цієї директорії, системний Python береться напряму
+- Номер пакувальної збірки піднято: 2.5.4-1 -> 2.5.4-2
 * Sat Dec 19 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
 - Пакування оновлено під OrcaSlicer 2.5.4: усі сім патчів застосовуються
   чисто на вихідники 2.5.4 (перевірено накладанням без локальної збірки);

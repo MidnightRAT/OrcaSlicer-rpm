@@ -1,0 +1,42 @@
+diff --git a/src/slic3r/plugin/PythonInterpreter.cpp b/src/slic3r/plugin/PythonInterpreter.cpp
+--- a/src/slic3r/plugin/PythonInterpreter.cpp
++++ b/src/slic3r/plugin/PythonInterpreter.cpp
+@@ -355,7 +355,11 @@
+     return boost::filesystem::exists(candidate / "Lib" / "encodings") &&
+            (boost::filesystem::exists(candidate / PYTHON_DLL) || boost::filesystem::exists(candidate / PYTHON_DEBUG_DLL));
+ #else
+-    return boost::filesystem::exists(candidate / "lib" / PYTHON_STDLIB_DIR / "encodings");
++    // The system Python on Fedora lives under lib64 (its compiled-in
++    // platlibdir), while a bundled/source Python uses lib. Accept either
++    // layout so the system prefix (/usr) qualifies as a Python home.
++    return boost::filesystem::exists(candidate / "lib" / PYTHON_STDLIB_DIR / "encodings") ||
++           boost::filesystem::exists(candidate / "lib64" / PYTHON_STDLIB_DIR / "encodings");
+ #endif
+ }
+ 
+@@ -368,6 +372,15 @@
+     if (valid_python_home(bundle_python))
+         return bundle_python;
+ #elif !defined(_WIN32)
++    // Use the system Python prefix as home: CPython then derives its
++    // stdlib path from its own platlibdir (lib64 on Fedora,
++    // /usr/lib64/python3.15) instead of looking for a bundled-layout
++    // lib/pythonX.Y under a skeleton /opt home. No skeleton symlinks
++    // are shipped by the RPM; this is checked before the bundled path.
++    fs::path system_python = "/usr";
++    if (valid_python_home(system_python))
++        return system_python;
++
+     fs::path linux_python = fs::path(resources_dir()).parent_path() / "lib" / "python";
+     if (valid_python_home(linux_python))
+         return linux_python;
+@@ -530,6 +543,9 @@
+         fs::path python_lib = fs::path(python_home) / "Lib";
+ #else
+         fs::path python_lib = fs::path(python_home) / "lib" / PYTHON_STDLIB_DIR;
++        const fs::path python_lib64 = fs::path(python_home) / "lib64" / PYTHON_STDLIB_DIR;
++        if (fs::exists(python_lib64))
++            python_lib = python_lib64;
+ #endif
+         if (!fs::exists(python_lib)) {
+             m_last_error = "Python standard library directory not found at: " + python_lib.string();

@@ -41,6 +41,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - (none yet)
 
+## [2.5.4-2] — 2026-12-20
+
+### Fixed
+- **Embedded Python: "Could not find the standard library directory!"** on
+  startup. Root cause: the RPM shipped a skeleton home
+  `/opt/OrcaSlicer/lib/python` with `lib/python3.15` symlinked to the system
+  stdlib, which satisfied upstream's `valid_python_home()` check
+  (`<home>/lib/pythonX.Y/encodings`), but CPython — initialised with that
+  skeleton as `PyConfig.home` — derives its stdlib path from its own
+  compiled-in `platlibdir` (`lib64` on Fedora) and looked for
+  `/opt/OrcaSlicer/lib/python/lib64/python3.15`, which did not exist
+  (the manual workaround was a hand-made `lib64 -> lib` symlink).
+- **New patch `0008-system-python-home.patch`**: the embedded interpreter
+  now uses the **system Python prefix `/usr`** as its home.
+  `valid_python_home()` accepts a stdlib under either `lib/` or `lib64/`,
+  `find_bundled_python_home()` tries `/usr` first on Linux, and the
+  `python_lib` check prefers `lib64` when it exists. With
+  `PyConfig.home=/usr`, CPython finds `/usr/lib64/python3.15` (including
+  `lib-dynload` and the system `site-packages`) and `/usr/bin/python3.15`
+  natively — no `/opt` skeleton symlinks are shipped any more, so the
+  packaging no longer creates `/opt/OrcaSlicer/lib/python` at all
+  (and `%files` drops the `lib/` entry).
+- Release counter bumped **2.5.4-1 → 2.5.4-2** so installed systems receive
+  the fix as a normal dnf update (workflow, `.copr/Makefile`, README and
+  the spec changelog updated accordingly). The bundled set and all
+  BuildRequires are unchanged; still no local build — verified by patch
+  application on the 2.5.4 tree and CI builds for x86_64/aarch64.
+
 ## [2.5.4-1] — 2026-12-19
 
 ### Changed

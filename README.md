@@ -30,7 +30,7 @@ Only libraries with no compatible version in the distribution (or requiring cust
   OpenVDB (custom `tamasmeszaros` fork) + OpenEXR 2.5.5 for it,
   libnoise, SolveSpace/SLVS, wxInspector
 
-The system-detection logic lives in seven patches:
+The system-detection logic lives in eight patches:
 
 - `patches/0001-deps-system-libraries.patch` — `deps/CMakeLists.txt` probes the
   system for the libraries above on non-Flatpak Linux builds and skips the
@@ -66,7 +66,17 @@ The system-detection logic lives in seven patches:
   executable names in `PythonInterpreter.cpp` are derived from the version of
   the interpreter found by `find_package(Python3)` (the
   `ORCA_PYTHON_VERSION_SHORT` compile definition) instead of a hardcoded
-  `python3.12`, so the skeleton symlinks always match the linked Python.
+  `python3.12`, so the names always match the linked Python.
+- `patches/0008-system-python-home.patch` — the embedded interpreter uses
+  the **system Python prefix `/usr`** as its home instead of a skeleton
+  under `/opt/OrcaSlicer/lib/python`: `valid_python_home()` accepts both
+  `lib/` and `lib64/` stdlib layouts, `find_bundled_python_home()` tries
+  `/usr` first on Linux, and the `python_lib` check picks `lib64` when it
+  exists. With `PyConfig.home=/usr` CPython derives its stdlib from its
+  own compiled-in `platlibdir` (`lib64` on Fedora →
+  `/usr/lib64/python3.15`); previously it looked for
+  `lib64/python3.15` under the skeleton home and failed with
+  *"Could not find the standard library directory!"*.
 
 > **Build generator gotcha:** the main build must use **single-config Ninja**
 > (`-G Ninja` + `-DCMAKE_BUILD_TYPE=Release`), **not** upstream's
@@ -81,21 +91,22 @@ The system-detection logic lives in seven patches:
 > spec's `%files`, so `rpmbuild` aborts at the packaging phase with
 > *"installed (but not packaged) files"*. The `%install` section removes
 > `%{buildroot}/opt/OrcaSlicer/include` and `%{buildroot}/opt/OrcaSlicer/lib`
-> before packaging, then recreates `lib/python` as the system-Python skeleton
-> (see below).
+> before packaging. The `lib/` tree is not recreated afterwards — the
+> embedded Python uses the system prefix as its home (see below).
 
 ### Embedded Python
 
 The GUI embeds CPython 3.15. The bundled CPython build is skipped in favour of
-Fedora's `python3` / `python3-devel` (3.15.2, the distro default), and
-`%install` creates a skeleton
-that satisfies the `python home` lookup in `PythonInterpreter.cpp` without
-copying any interpreter files into the package:
-
-```
-/opt/OrcaSlicer/lib/python/lib/python3.15 -> /usr/lib64/python3.15
-/opt/OrcaSlicer/lib/python/bin/python3.15 -> /usr/bin/python3.15
-```
+Fedora's `python3` / `python3-devel` (the distro default). Patch 0008 makes
+`PythonInterpreter.cpp` use the **system Python prefix `/usr`** as the
+interpreter home: `valid_python_home()` accepts a stdlib under either `lib/`
+or `lib64/`, `find_bundled_python_home()` tries `/usr` first on Linux, and
+the stdlib check prefers `lib64` when present. With `PyConfig.home=/usr`,
+CPython derives its layout from its own compiled-in `platlibdir`
+(`lib64` on Fedora, x86_64 and aarch64 alike), so it finds
+`/usr/lib64/python3.15` (with `lib-dynload` and the system `site-packages`)
+and the executable `/usr/bin/python3.15` — the package ships **no**
+interpreter files and no skeleton symlinks under `/opt`.
 
 The `python3.15` names come from patch 0007 (`ORCA_PYTHON_VERSION_SHORT`), so
 they follow whatever interpreter `find_package(Python3)` picks.
@@ -192,7 +203,7 @@ wget -q "https://github.com/OrcaSlicer/OrcaSlicer/archive/refs/tags/v${VERSION}.
   -O ~/rpmbuild/SOURCES/OrcaSlicer-${VERSION}.tar.gz
 cp README.md ~/rpmbuild/SOURCES/
 cp patches/0*.patch ~/rpmbuild/SOURCES/
-sed -e "s/@VERSION@/${VERSION}/g" -e "s/@RELEASE@/1/g" \
+sed -e "s/@VERSION@/${VERSION}/g" -e "s/@RELEASE@/2/g" \
   orca-slicer.spec > ~/rpmbuild/SPECS/orca-slicer.spec
 
 # All BuildRequires come from the spec itself (single source of truth)
@@ -219,10 +230,9 @@ rpmbuild -ba --define "orca_jobs 12" ~/rpmbuild/SPECS/orca-slicer.spec
 >
 > > rpmlint reports `dir-or-file-in-opt` errors by design — the package installs
 > > into `/opt/OrcaSlicer`; the remaining findings (`binary-or-shlib-defines-rpath`
-> > for the intentional `$ORIGIN` RUNPATH, `dangling-symlink` for the absolute
-> > system-Python symlinks, `files-duplicate`/`files-duplicated-waste`,
-> > `unstripped-binary-or-object`) come from upstream web assets, the system-
-> > Python skeleton and the intentional no-debug/no-strip choice in the spec.
+> > for the intentional `$ORIGIN` RUNPATH, `files-duplicate`/`files-duplicated-waste`,
+> > `unstripped-binary-or-object`) come from upstream web assets and the
+> > intentional no-debug/no-strip choice in the spec.
 
 ## CI/CD
 
@@ -259,7 +269,7 @@ Automatically builds for Fedora 45 (**x86_64 and aarch64**) from the latest main
 OrcaSlicer-rpm/
 ├── .copr/Makefile              # COPR SRPM build script
 ├── .github/workflows/          # GitHub Actions workflow
-├── orca-slicer.spec            # RPM spec file (template: @VERSION@ / @RELEASE@ = 1)
+├── orca-slicer.spec            # RPM spec file (template: @VERSION@ / @RELEASE@ = 2)
 ├── patches/
 │   ├── 0001-deps-system-libraries.patch
 │   ├── 0002-bundled-deps-guard-depends.patch
@@ -267,7 +277,8 @@ OrcaSlicer-rpm/
 │   ├── 0004-main-opencv-occt-system.patch
 │   ├── 0005-src-python-ffmpeg-install-guards.patch
 │   ├── 0006-occt-7.9-boost-asio-compat.patch
-│   └── 0007-python-version-from-cmake.patch
+│   ├── 0007-python-version-from-cmake.patch
+│   └── 0008-system-python-home.patch
 └── README.md
 ```
 
