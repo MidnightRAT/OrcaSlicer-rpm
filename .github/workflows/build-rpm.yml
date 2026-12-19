@@ -1,15 +1,16 @@
 name: Build OrcaSlicer RPM
 
 on:
+  # Автозапуск — лише push у main зі змінами spec або патчів.
+  # Немає weekly schedule: новий upstream-реліз підхоплюється,
+  # коли пакування під нього оновлено в main (зміна spec/patches).
+  # workflow_dispatch лишається для ручних/гілкових збірок.
   push:
     branches: [main]
-    paths-ignore:
-      - 'README.md'
-      - '.copr/**'
+    paths:
+      - 'orca-slicer.spec'
+      - 'patches/**'
   workflow_dispatch:
-  schedule:
-    # Run weekly to check for new releases
-    - cron: '0 0 * * 0'
 
 permissions:
   contents: write

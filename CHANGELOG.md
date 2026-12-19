@@ -28,6 +28,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   **552 packages / 1 GiB** (416 of them `texlive-*`) while keeping
   `orca-slicer` and `python3-matplotlib` installed.
 
+### Changed
+- **GitHub Actions no longer runs on a weekly schedule.** The automatic
+  `push` trigger is narrowed to `main` pushes that change `orca-slicer.spec`
+  or `patches/**` (previously: any `main` push except README/`.copr/**`
+  changes, plus a weekly cron that rebuilt whatever upstream had released
+  latest). Manual `workflow_dispatch` runs remain available, e.g. to test a
+  release branch before merging. A new upstream OrcaSlicer release is now
+  picked up only when the packaging update lands on `main` as a
+  spec/patches change.
+
 ### Added
 - (none yet)
 

@@ -228,13 +228,19 @@ rpmbuild -ba --define "orca_jobs 12" ~/rpmbuild/SPECS/orca-slicer.spec
 
 ### GitHub Actions
 
-Automatically:
+There is **no weekly schedule**: a new upstream release is picked up only
+when the packaging is updated on `main` (a change to `orca-slicer.spec` or
+`patches/**`). Manual runs via `workflow_dispatch` remain possible (e.g. to
+test a release branch before merging).
 
-1. Checks for new OrcaSlicer releases (weekly schedule)
+Automatically on such pushes to `main`:
+
+1. Resolves the latest OrcaSlicer version from upstream `releases/latest`
 2. Builds src.rpm and RPMs for **x86_64** (`ubuntu-latest`) and **aarch64**
    (`ubuntu-24.04-arm`) in Fedora 45 containers
    (`dnf builddep` installs everything the spec requires)
-3. Uploads artifacts to GitHub Releases
+3. The `release` job uploads the RPMs to the GitHub Release
+   (main builds only; branch dispatches produce job artifacts only)
 
 ### COPR
 
@@ -242,7 +248,10 @@ Automatically builds for Fedora 45 (**x86_64 and aarch64**) from the latest main
 
 - [COPR Project Page](https://copr.fedorainfracloud.org/coprs/chirikrat/OrcaSlicer-rpm/)
 
-**Note:** Workflows do not trigger on changes to README.md or `.copr/**`.
+**Note:** Pushes to `main` trigger the workflow only when they change
+`orca-slicer.spec` or `patches/**` — changes to the README, workflow files,
+`.copr/**` or `CHANGELOG.md` alone do not start a build. Use
+`workflow_dispatch` to run it manually in those cases.
 
 ## Project Structure
 
