@@ -31,6 +31,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - (none yet)
 
+## [2.5.4-1] — 2026-12-19
+
+### Changed
+- Packaging updated to upstream **OrcaSlicer 2.5.4** (released 2026-12-14,
+  a maintenance update on top of 2.5.3): all seven patches verified to apply
+  cleanly to the 2.5.4 sources (checked by applying them to the unpacked
+  tarball — no local build, per packaging workflow; CI builds both arches).
+  No patch, `BuildRequires` or spec change is required beyond this entry.
+- Upstream diff 2.5.3 → 2.5.4 (100 commits / 505 files) touches neither
+  `deps/` nor the top-level / `src/` / `src/libslic3r` `CMakeLists.txt`
+  files the patches modify; the only overlaps are
+  `deps_src/imgui/imgui_widgets.cpp` and distant hunks in
+  `src/slic3r/plugin/PythonInterpreter.cpp` (~1144/1192, far from patch
+  `0007`'s hunk at ~177) — so no new third-party library or `find_package()`
+  requirement appears and the patches stay byte-identical.
+- Release counter reset: **2.5.3-2 → 2.5.4-1** (workflow, `.copr/Makefile`
+  and the README build example now substitute `@RELEASE@` with `1`).
+- CI: the `release` job is now guarded to `refs/heads/main`, so a
+  `workflow_dispatch` build on `release/2.5.4` produces x86_64/aarch64
+  artifacts only and does not publish a premature GitHub Release; the
+  release is created by the push to `main` after merge (COPR likewise
+  builds from `main`).
+
+**Bundled set — re-audited, cannot be reduced further:**
+
+- Fedora 45 (checked for both `x86_64` and `aarch64`): `wxGTK-devel` is
+  still only **3.2.11** while upstream requires wxWidgets 3.3 → bundled.
+- `tbb-devel` 2023.2.0 ships shared libraries only (no `.a` files, no
+  `tbb-static` package on either arch) while `SLIC3R_STATIC=1` needs a
+  static TBB → bundled (2021.5).
+- `openvdb-devel` 13.1.0 is a different major version than the pinned
+  `tamasmeszaros` 8.2 fork upstream uses (+ its OpenEXR 2.5.5, Fedora has
+  3.4.13) → both stay bundled.
+- `libnoise`, `solvespace`, `wxinspector` are not packaged in Fedora 45
+  on either arch → stay bundled.
+- Everything else (Python 3.15, Boost, CGAL 6.2, Eigen 5.0.1, OpenCV,
+  OCCT, Assimp, FFmpeg, uv, …) already comes from the system as before;
+  no system package had to be installed for this update.
+
 ## [2.5.3-2] — 2026-11-30
 
 > The build number was bumped from `-1` to `-2` before anything was published:

@@ -401,6 +401,17 @@ ln -sfn /usr/bin/python3.15 %{buildroot}/opt/OrcaSlicer/lib/python/bin/python3.1
 
 # ────────────────────────────────────────────────────────────────────────────
 %changelog
+* Sat Dec 19 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
+- Пакування оновлено під OrcaSlicer 2.5.4: усі сім патчів застосовуються
+  чисто на вихідники 2.5.4 (перевірено накладанням без локальної збірки);
+  upstream 2.5.3 -> 2.5.4 не чіпляє deps/ ані головних CMakeLists, тож
+  нових BuildRequires не потрібно, а бандл незмінний (переаудит Fedora 45
+  для x86_64 і aarch64: wxGTK лише 3.2.11, tbb-static відсутній,
+  openvdb 13.1 проти піну форку 8.2, OpenEXR 3.4 проти 2.5.5,
+  libnoise/SolveSpace/wxInspector не пакуються)
+- Номер пакувальної збірки скинуто: 2.5.3-2 -> 2.5.4-1
+- CI: release-джоб публікує GitHub Release лише зі збірок main;
+  білд гілки (workflow_dispatch) дає лише артефакти x86_64/aarch64
 * Mon Nov 30 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
 - Пакування оновлено під OrcaSlicer 2.5.3: усі сім патчів застосовуються
   чисто, spec/workflow міняти не треба (версія береться з releases/latest => 2.5.3-2);

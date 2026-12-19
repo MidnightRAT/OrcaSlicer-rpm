@@ -96,7 +96,7 @@ jobs:
           VERSION=${{ steps.version.outputs.version }}
           # Create spec file from template with correct version
           sed -e "s/@VERSION@/${VERSION}/g" \
-              -e "s/@RELEASE@/2/g" \
+              -e "s/@RELEASE@/1/g" \
               orca-slicer.spec > ~/rpmbuild/SPECS/orca-slicer.spec
 
       - name: Install build dependencies
@@ -120,6 +120,9 @@ jobs:
   # одноразово — так немає гонки двох matrix-джобів за один release asset.
   release:
     needs: build
+    # Публікація GitHub Release — лише зі збірок main; білд гілки
+    # (workflow_dispatch) дає лише артефакти обох архітектур.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
