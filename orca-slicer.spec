@@ -167,14 +167,14 @@ BuildRequires:  expat-devel
 BuildRequires:  freetype-devel >= 2.12
 # libjpeg-turbo 3.1.3 > бундл 3.0.1 — system
 BuildRequires:  libjpeg-turbo-devel >= 3.0
-# OpenSSL 3.5.7 > бундл 1.1.1w — system
+# OpenSSL 4.0.4 > бундл 1.1.1w — system
 BuildRequires:  openssl-devel >= 3.1
 # libcurl — system (у бандлі 7.75)
 BuildRequires:  libcurl-devel
 # OpenCV 4.13 > бундл 4.6 — system. У Fedora немає target/lib opencv_world
 # (що створював bundled збірки) — цю різницю закриває Патч 4 (OpenCV_LIBRARIES).
 BuildRequires:  opencv-devel >= 4.6
-# Assimp 6.0.5 — system (бандл 5.4.3)
+# Assimp 6.0.6 — system (бандл 5.4.3)
 BuildRequires:  assimp-devel >= 6.0
 # LibDataChannel 0.23.1 — system (бандл 0.24.5)
 BuildRequires:  libdatachannel-devel >= 0.23
@@ -407,6 +407,25 @@ rmdir --ignore-fail-on-non-empty %{buildroot}/opt/OrcaSlicer/resources/tools 2>/
 
 # ────────────────────────────────────────────────────────────────────────────
 %changelog
+* Mon Dec 28 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
+- Пакування оновлено під OrcaSlicer 2.5.5 (2026-12-27, maintenance update
+  поверх 2.5.4): усі вісім патчів застосовуються чисто й послідовно на
+  вихідники 2.5.5 (перевірено накладанням на розпакований тарбол; лише
+  офсети, перебазування не потрібне). Upstream 2.5.4 -> 2.5.5 не чіпляє
+  deps/ та пінів бандлів; у src/libslic3r/CMakeLists.txt додає лише
+  заголовки DropOldestQueue.hpp/FramePacer.hpp, у PythonInterpreter.cpp —
+  Windows process_exiting() поза ханками патчів 0007/0008. Нових
+  find_package/BuildRequires та python-скриптів немає
+- Сумісність із оновленнями Fedora 45: openssl-devel 4.0.4 (було 3.5.x),
+  libcurl 8.21.0, python3-devel 3.15.3, assimp 6.0.6, ffmpeg-free 9.0.3,
+  freetype 2.14.3, libpng 1.6.59, uv 0.13.14 — усі вимоги задовольняються;
+  ключові версії незмінні (CGAL 6.2.1, Eigen 5.0.1, Boost 1.90,
+  OCCT 7.9.3, OpenCV 4.13). Повна збірка обох архітектур — CI (GHA)
+- Бандл переаудит без змін (x86_64 і aarch64): wxGTK лише 3.2.11 проти
+  вимоги 3.3, tbb-static відсутній (tbb-devel лише shared), openvdb 13.1
+  проти піну форку 8.2 + OpenEXR 3.4 проти 2.5.5, libnoise/SolveSpace/
+  wxInspector не пакуються
+- Номер пакувальної збірки скинуто: 2.5.4-2 -> 2.5.5-1
 * Sun Dec 20 2026 OrcaSlicer RPM Packager <orca@softfever.org> - @VERSION@-@RELEASE@
 - Виправлено embedded Python: "Could not find the standard library
   directory!" (CPython із home=/opt/OrcaSlicer/lib/python шукав

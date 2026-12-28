@@ -41,6 +41,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - (none yet)
 
+## [2.5.5-1] — 2026-12-28
+
+### Changed
+- Packaging updated to upstream **OrcaSlicer 2.5.5** (released 2026-12-27,
+  a maintenance update on top of 2.5.4): all eight patches verified to apply
+  cleanly and sequentially to the 2.5.5 sources (checked by applying them, in
+  order, to the unpacked tarball — offsets only, no patch rebasing needed).
+  Upstream diff 2.5.4 → 2.5.5 (60 commits / 1080 files, mostly profiles and
+  i18n) touches neither `deps/` nor the bundled pins; in
+  `src/libslic3r/CMakeLists.txt` it only adds the `DropOldestQueue.hpp` /
+  `FramePacer.hpp` headers, and in `PythonInterpreter.cpp` a Windows-only
+  `process_exiting()` shim far from patches 0007/0008 — so no new
+  `find_package()` requirement, `BuildRequires`, or shipped Python script.
+- Release counter reset: **2.5.4-2 → 2.5.5-1** (workflow, `.copr/Makefile`
+  and the README build example now substitute `@RELEASE@` with `1`), as on
+  `release/2.5.4` the GitHub `release` job and COPR stay main-only, so this
+  branch's `workflow_dispatch` build produces x86_64/aarch64 artifacts only.
+
+**Fedora 45 updates re-check — all satisfied, bundle re-audited unchanged:**
+
+- Current F45 updates vs the 2.5.4 packaging comments: `openssl-devel`
+  **4.0.4** (was 3.5.x — the major-version jump is the main risk, exercised
+  by the full CI build), `libcurl` 8.21.0, `python3-devel` 3.15.3,
+  `assimp` 6.0.6, `ffmpeg-free` 9.0.3, `freetype` 2.14.3, `libpng` 1.6.59,
+  `uv` 0.13.14. Key versions unchanged: CGAL 6.2.1, Eigen 5.0.1,
+  Boost 1.90, OCCT 7.9.3, OpenCV 4.13. No `BuildRequires` change needed.
+- Fedora 45 (x86_64 and aarch64): `wxGTK-devel` still only **3.2.11** while
+  upstream requires wxWidgets 3.3 → bundled.
+- `tbb-devel` ships shared libraries only (no `tbb-static` on either arch)
+  while `SLIC3R_STATIC=1` needs a static TBB → bundled (2021.5).
+- `openvdb-devel` 13.1.0 is a different major version than the pinned
+  `tamasmeszaros` 8.2 fork (+ OpenEXR 2.5.5, Fedora has 3.4.13) → bundled.
+- `libnoise`, `solvespace`, `wxinspector` are not packaged on either arch
+  → stay bundled.
+
 ## [2.5.4-2] — 2026-12-20
 
 ### Fixed
