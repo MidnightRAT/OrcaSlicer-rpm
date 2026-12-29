@@ -3,6 +3,8 @@
 All notable changes to the OrcaSlicer RPM packaging project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+**English** | [Українська](CHANGELOG.uk.md)
+
 ## [Unreleased]
 
 ### Documentation
@@ -39,7 +41,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   spec/patches change.
 
 ### Added
-- (none yet)
+- **Ukrainian translations of the docs**: `README.uk.md` and `CHANGELOG.uk.md`
+  added alongside the English originals (which stay the main versions). The
+  English files link to the Ukrainian ones and vice versa; both language
+  versions are kept in sync with the 2.5.5-1 packaging state.
 
 ## [2.5.5-1] — 2026-12-28
 

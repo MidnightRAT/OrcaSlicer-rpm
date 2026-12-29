@@ -1,5 +1,7 @@
 # OrcaSlicer RPM
 
+**English** | [Українська](README.uk.md)
+
 [![Build OrcaSlicer RPM](https://github.com/MidnightRAT/OrcaSlicer-rpm/actions/workflows/build-rpm.yml/badge.svg)](https://github.com/MidnightRAT/OrcaSlicer-rpm/actions/workflows/build-rpm.yml)
 [![Latest Release](https://img.shields.io/github/v/release/MidnightRAT/OrcaSlicer-rpm)](https://github.com/MidnightRAT/OrcaSlicer-rpm/releases/latest)
 
@@ -279,12 +281,16 @@ OrcaSlicer-rpm/
 │   ├── 0006-occt-7.9-boost-asio-compat.patch
 │   ├── 0007-python-version-from-cmake.patch
 │   └── 0008-system-python-home.patch
-└── README.md
+├── CHANGELOG.md
+├── CHANGELOG.uk.md
+├── README.md
+└── README.uk.md
 ```
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for the full release history.
+See [CHANGELOG.md](CHANGELOG.md) for the full release history
+(українська версія: [CHANGELOG.uk.md](CHANGELOG.uk.md)).
 
 ## License
 
